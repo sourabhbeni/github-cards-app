@@ -11,12 +11,12 @@ function shell(w,h,title,body,sub=''){
 <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#121A2A"/><stop offset=".55" stop-color="#0B0F17"/><stop offset="1" stop-color="#080B11"/></linearGradient>
 <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".14"/><stop offset=".5" stop-color="#ffffff" stop-opacity=".05"/><stop offset="1" stop-color="#ffffff" stop-opacity=".02"/></linearGradient>
 <linearGradient id="mint" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#34D399"/><stop offset="1" stop-color="#06B6D4"/></linearGradient>
-<filter id="blur"><feGaussianBlur stdDeviation="34"/></filter>
+<filter id="blur" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="34"/></filter>
 <style>text{font-family:ui-rounded,system-ui,-apple-system,'Segoe UI',sans-serif;fill:#F5F7FA}.muted{fill:#9AA7B8}.small{font-size:13px}.label{font-size:13px;fill:#9AA7B8;letter-spacing:.08em}.big{font-size:40px;font-weight:800}.title{font-size:20px;font-weight:800}.num{font-size:20px;font-weight:800}</style>
 </defs>
 <rect width="${w}" height="${h}" rx="20" fill="url(#bg)"/>
-<circle cx="${w*.12}" cy="0" r="110" fill="#2563EB" opacity=".28" filter="url(#blur)"><animate attributeName="cx" values="${w*.12};${w*.22};${w*.12}" dur="26s" repeatCount="indefinite"/></circle>
-<circle cx="${w*.92}" cy="${h*.15}" r="100" fill="#06B6D4" opacity=".20" filter="url(#blur)"><animate attributeName="cy" values="${h*.15};${h*.35};${h*.15}" dur="30s" repeatCount="indefinite"/></circle>
+<circle cx="${w*.12}" cy="0" r="110" fill="#2563EB" opacity=".15" filter="url(#blur)"><animate attributeName="cx" values="${w*.12};${w*.22};${w*.12}" dur="26s" repeatCount="indefinite"/></circle>
+<circle cx="${w*.92}" cy="${h*.15}" r="100" fill="#06B6D4" opacity=".15" filter="url(#blur)"><animate attributeName="cy" values="${h*.15};${h*.35};${h*.15}" dur="30s" repeatCount="indefinite"/></circle>
 <circle cx="${w*.08}" cy="${h}" r="90" fill="#7C3AED" opacity=".16" filter="url(#blur)"/>
 <rect x="8" y="8" width="${w-16}" height="${h-16}" rx="16" fill="url(#glass)" stroke="#ffffff" stroke-opacity=".16"/>
 <path d="M24 9 H${w-24}" stroke="#ffffff" stroke-opacity=".45" stroke-linecap="round"/>
@@ -27,7 +27,7 @@ ${body}</svg>`;
 const statBox=(x,y,label,value)=>{const v=String(value??'—');const shown=v.replace(/,(?=\S)/g,', ');const cls=v.length>11?'small':'num';const weight=v.length>11?' font-weight="800" textLength="118" lengthAdjust="spacingAndGlyphs"':'';return `<g><rect x="${x}" y="${y}" width="150" height="72" rx="14" fill="#ffffff" fill-opacity=".06" stroke="#ffffff" stroke-opacity=".12"/><text x="${x+16}" y="${y+26}" class="label">${esc(label)}</text><text x="${x+16}" y="${y+56}" class="${cls}"${weight}>${esc(shown)}</text></g>`;};
 
 export const render = {
-  views:(user,count)=>shell(420,140,'Profile views',`<text x="24" y="112" class="big">${fmt(count)}</text><circle cx="372" cy="96" r="7" fill="#34D399"><animate attributeName="opacity" values="1;.25;1" dur="2s" repeatCount="indefinite"/></circle>`,`@${user} · self-hosted counter`),
+  views:(user,count)=>shell(420,124,'Profile views',`<text x="24" y="108" class="big">${fmt(count)}</text><text x="96" y="108" class="small muted">total views</text><circle cx="380" cy="88" r="7" fill="#34D399"><animate attributeName="opacity" values="1;.25;1" dur="2s" repeatCount="indefinite"/></circle>`,`@${user} · self-hosted counter`),
   stats:(user,d)=>shell(700,250,`${user} · GitHub stats`,[
     statBox(24,80,'REPOSITORIES',fmt(d?.user?.public_repos)),statBox(190,80,'TOTAL STARS',fmt(d?.stars)),
     statBox(356,80,'FOLLOWERS',fmt(d?.user?.followers)),statBox(522,80,'FOLLOWING',fmt(d?.user?.following)),
@@ -36,7 +36,7 @@ export const render = {
   ].join(''),'liquid glass · self-hosted, no third-party card service'),
   langs:(user,d)=>{
     const rows=(d?.langs||[]).slice(0,5); const max=rows[0]?.pct||1;
-    const body=rows.length?rows.map((l,i)=>`<g><text x="24" y="${96+i*34}" class="small">${esc(l.name)}</text><rect x="150" y="${84+i*34}" width="360" height="12" rx="6" fill="#ffffff" fill-opacity=".10"/><rect x="150" y="${84+i*34}" height="12" rx="6" fill="url(#mint)"><animate attributeName="width" from="0" to="${Math.max(14,360*l.pct/max)}" dur=".9s" fill="freeze"/></rect><text x="526" y="${96+i*34}" class="small muted">${l.pct.toFixed(1)}%</text></g>`).join('')
+    const body=rows.length?rows.map((l,i)=>`<g><text x="24" y="${96+i*34}" class="small">${esc(l.name)}</text><rect x="150" y="${84+i*34}" width="360" height="12" rx="6" fill="#ffffff" fill-opacity=".10"/><rect x="150" y="${84+i*34}" width="${Math.max(14,360*l.pct/max)}" height="12" rx="6" fill="url(#mint)"><animate attributeName="width" from="0" to="${Math.max(14,360*l.pct/max)}" dur=".9s" fill="freeze"/></rect><text x="526" y="${96+i*34}" class="small muted">${l.pct.toFixed(1)}%</text></g>`).join('')
       :`<text x="24" y="110" class="small muted">Language data warming up — refresh shortly.</text>`;
     return shell(620,280,'Top languages',body,`@${user} · weighted by repository size`);
   },
@@ -55,32 +55,37 @@ export const render = {
   },
   activity:(user,d)=>{
     const rows=(d?.repos||[]).slice(0,5);
-    return shell(700,280,'Recent activity',rows.length?rows.map((r,i)=>`<g><circle cx="34" cy="${92+i*36}" r="5" fill="#34D399"/><text x="52" y="${98+i*36}" class="small" font-weight="700">${esc(r.name)}</text><text x="330" y="${98+i*36}" class="small muted">${esc(r.language||'—')} · ★ ${fmt(r.stargazers_count)}</text><text x="540" y="${98+i*36}" class="small muted">${esc(isoDay(r.pushed_at))}</text></g>`).join('')
+    return shell(700,280,'Recent activity',rows.length?rows.map((r,i)=>`<g><circle cx="34" cy="${92+i*36}" r="5" fill="#34D399"/><text x="52" y="${98+i*36}" class="small" font-weight="700">${esc(r.name)}</text><text x="330" y="${98+i*36}" class="small muted">${esc(r.language||'—')} · ${fmt(r.stargazers_count)} star${r.stargazers_count===1?'':'s'}</text><text x="540" y="${98+i*36}" class="small muted">${esc(isoDay(r.pushed_at))}</text></g>`).join('')
       :`<text x="24" y="110" class="small muted">Activity warming up — refresh shortly.</text>`,`@${user} · recently pushed public repositories`);
   },
-  weather:(w,cfg={})=>shell(520,220,cfg.city||'Weather',`
-    <text x="24" y="128" class="big">${w?Math.round(w.temp)+'°F':'—'}</text>
-    <text x="170" y="104" class="num">${esc(w?.label||'Weather warming up')}</text>
-    <text x="170" y="130" class="small muted">Feels ${w?Math.round(w.feels)+'°F':'—'} · humidity ${w?fmt(w.humidity)+'%':'—'} · wind ${w?Math.round(w.wind)+' mph':'—'}</text>
-    <circle cx="456" cy="92" r="26" fill="#FACC15" opacity=".85"><animate attributeName="r" values="24;28;24" dur="4s" repeatCount="indefinite"/></circle>`,
+  weather:(w,cfg={})=>shell(520,176,cfg.city||'Weather',`
+    <text x="24" y="122" class="big">${w?Math.round(w.temp)+'°F':'—'}</text>
+    <text x="170" y="100" class="num">${esc(w?.label||'Weather warming up')}</text>
+    <text x="170" y="126" class="small muted">Feels ${w?Math.round(w.feels)+'°F':'—'} · humidity ${w?fmt(w.humidity)+'%':'—'} · wind ${w?Math.round(w.wind)+' mph':'—'}</text>
+    <circle cx="456" cy="88" r="26" fill="#FACC15" opacity=".85"><animate attributeName="r" values="24;28;24" dur="4s" repeatCount="indefinite"/></circle>`,
     'Open-Meteo · no API key'),
-  hero:(user,cfg={})=>shell(860,340,cfg.title||`Hi, I'm ${user}`,`
-    <rect x="520" y="58" width="290" height="220" rx="18" fill="#ffffff" fill-opacity=".06" stroke="#ffffff" stroke-opacity=".14"/>
+  hero:(user,cfg={})=>shell(860,300,cfg.title||`Hi, I'm ${user}`,`
+    <rect x="520" y="48" width="290" height="220" rx="18" fill="#ffffff" fill-opacity=".06" stroke="#ffffff" stroke-opacity=".14"/>
     <rect x="556" y="92" width="160" height="104" rx="10" fill="#0B1220" stroke="#34D399" stroke-opacity=".5"/>
-    ${[0,1,2,3].map(i=>`<rect x="570" y="${108+i*20}" height="7" rx="3.5" fill="${i%2?'#06B6D4':'#34D399'}"><animate attributeName="width" values="20;${110-i*14};20" dur="${2.4+i*.5}s" repeatCount="indefinite"/></rect>`).join('')}
+    ${[0,1,2,3].map(i=>`<rect x="570" y="${108+i*20}" width="${110-i*14}" height="7" rx="3.5" fill="${i%2?'#06B6D4':'#34D399'}"><animate attributeName="width" values="20;${110-i*14};20" dur="${2.4+i*.5}s" repeatCount="indefinite"/></rect>`).join('')}
     <rect x="540" y="214" width="250" height="10" rx="5" fill="#ffffff" fill-opacity=".18"/>
     <circle cx="766" cy="92" r="18" fill="#FACC15" opacity=".8"><animate attributeName="opacity" values=".55;.95;.55" dur="3s" repeatCount="indefinite"/></circle>
-    <g><ellipse cx="742" cy="246" rx="34" ry="20" fill="#1F2937"/><circle cx="716" cy="230" r="17" fill="#1F2937"/><path d="M704 218 l-4-14 13 8zM728 218 l4-14-13 8z" fill="#1F2937"/><circle cx="710" cy="230" r="2.5" fill="#34D399"><animate attributeName="opacity" values="1;1;0;1" dur="4s" repeatCount="indefinite"/></circle><circle cx="722" cy="230" r="2.5" fill="#34D399"><animate attributeName="opacity" values="1;1;0;1" dur="4s" repeatCount="indefinite"/></circle><path d="M774 244 q34-8 26-38" stroke="#1F2937" stroke-width="9" fill="none" stroke-linecap="round"><animateTransform attributeName="transform" type="rotate" values="-4 774 244;7 774 244;-4 774 244" dur="2.6s" repeatCount="indefinite"/></path></g>
+    <g transform="translate(702,162) scale(1.6)"><g>
+      <rect x="38" y="34" width="10" height="26" rx="2" fill="#F59E0B"><animateTransform attributeName="transform" type="rotate" values="-7 38 60;11 38 60;-7 38 60" dur="1.8s" repeatCount="indefinite"/></rect>
+      <rect x="0" y="18" width="44" height="30" rx="2" fill="#FBBF24"/><rect x="2" y="2" width="10" height="14" rx="2" fill="#FBBF24"/><rect x="30" y="2" width="10" height="14" rx="2" fill="#FBBF24"/>
+      <rect x="9" y="24" width="7" height="9" rx="2" fill="#111827"/><rect x="27" y="24" width="7" height="9" rx="2" fill="#111827"/>
+      <rect x="19" y="34" width="6" height="4" rx="2" fill="#F472B6"/><rect x="6" y="48" width="9" height="8" rx="2" fill="#F59E0B"/><rect x="29" y="48" width="9" height="8" rx="2" fill="#F59E0B"/>
+    </g></g>
     <text x="24" y="104" class="small muted">${esc(cfg.subtitle||'Building in public')}</text>
     <text x="24" y="148" class="num">${esc(cfg.tagline||'Self-hosted profile cards.')}</text>
     <text x="24" y="190" class="small muted">${esc(cfg.skills||'Open source · Docker · Cloudflare')}</text>
     <rect x="24" y="222" width="190" height="40" rx="20" fill="url(#mint)"/><text x="119" y="248" text-anchor="middle" class="small" font-weight="800" fill="#06281D">${esc(cfg.site||'github.com/'+user)}</text>`,
     `@${user} · tiny room, self-hosted`),
-  cat:(user)=>shell(700,220,'Pixel cat says hi',`
-    <text x="40" y="118" class="small muted">Self-hosted. No $12/mo.</text>
-    <text x="40" y="146" class="small muted">Animated SVG, served by GitHub.</text>
-    <ellipse cx="520" cy="188" rx="86" ry="12" fill="#000000" opacity=".35"/>
-    <g transform="translate(462,52) scale(2.4)"><g>
+  cat:(user)=>shell(700,200,'Pixel cat says hi',`
+    <text x="40" y="112" class="num">Self-hosted. No $12/mo.</text>
+    <text x="40" y="142" class="small muted">Animated SVG, served by GitHub.</text>
+    <ellipse cx="520" cy="172" rx="86" ry="12" fill="#000000" opacity=".35"/>
+    <g transform="translate(462,40) scale(2.3)"><g>
       <rect x="38" y="34" width="10" height="26" rx="2" fill="#F59E0B"><animateTransform attributeName="transform" type="rotate" values="-7 38 60;11 38 60;-7 38 60" dur="1.8s" repeatCount="indefinite"/></rect>
       <rect x="0" y="18" width="44" height="30" rx="2" fill="#FBBF24"/><rect x="2" y="2" width="10" height="14" rx="2" fill="#FBBF24"/><rect x="30" y="2" width="10" height="14" rx="2" fill="#FBBF24"/>
       <rect x="4" y="5" width="5" height="7" rx="2" fill="#FDE68A"/><rect x="33" y="5" width="5" height="7" rx="2" fill="#FDE68A"/>
@@ -89,8 +94,8 @@ export const render = {
       <rect x="19" y="34" width="6" height="4" rx="2" fill="#F472B6"/><rect x="6" y="48" width="9" height="8" rx="2" fill="#F59E0B"/><rect x="29" y="48" width="9" height="8" rx="2" fill="#F59E0B"/>
       <animateTransform attributeName="transform" type="translate" values="0 0;0 -2.5;0 0" dur="5s" repeatCount="indefinite"/>
     </g></g>
-    <rect x="586" y="52" width="64" height="36" rx="16" fill="#ffffff" fill-opacity=".10" stroke="#ffffff" stroke-opacity=".18"/>
-    <text x="618" y="76" text-anchor="middle" class="small" font-weight="800">hi!</text>`,
+    <rect x="586" y="44" width="64" height="36" rx="16" fill="#ffffff" fill-opacity=".10" stroke="#ffffff" stroke-opacity=".18"/>
+    <text x="618" y="68" text-anchor="middle" class="small" font-weight="800">hi!</text>`,
     `@${user} · self-hosted`),
 };
 
