@@ -152,7 +152,11 @@ with no cache (stale cache is served first, labelled via `X-Data-State`):
   approximate from public push-event commit counts). Stars/forks summed from owned non-fork
   repos; languages weighted by repo size.
 - Hero: GitHub profile `name`/`bio`/`company`/`location`/`blog` + top
-  languages, unless `HERO_*`/`SITE_LABEL` env overrides are set.
+  languages, unless `HERO_*`/`SITE_LABEL` env overrides are set. Those
+  overrides (and the weather location below) belong to `DEFAULT_USER`
+  only: for any other `?username=` they are ignored, the hero uses that
+  user's GitHub profile, and weather/room show a placeholder instead of
+  the default user's city.
 - Weather/room window: Open-Meteo live conditions for the
   `WEATHER_LAT`/`WEATHER_LON`/`WEATHER_CITY` env config (no coords in code).
 - Views: own counter in KV (Cloudflare) or `/data` file (Docker).
