@@ -45,6 +45,7 @@ const cards = [
   ['Streak', 'streak'],
   ['Recent activity', 'activity'],
   ['Weather', 'weather'],
+  ['Pixel cat', 'cat'],
 ];
 const url = name => mode === 'camo' ? `${base}/api/${name}.svg` : `./cards/${name}.svg`;
 const img = ([alt, name]) => `![${alt}](${url(name)})`;
@@ -68,3 +69,5 @@ console.log('');
 console.log(cards.slice(5, 7).map(img).join('\n'));
 console.log('');
 console.log(img(cards[7]));
+console.log('');
+console.log(img(cards[8]));
