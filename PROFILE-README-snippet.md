@@ -18,6 +18,8 @@
 
 ![Weather](./cards/weather.svg)
 
+![Pixel cat](./cards/cat.svg)
+
 <!-- CARD_MODE=camo alternative: reference the live deployment directly.
      GitHub proxies external images via camo.githubusercontent.com, which
      can fail for some hosts ("Cannot proxy the given URL") — if images
@@ -34,4 +36,5 @@
 ![Streak](https://cards.beniwal.me/api/streak.svg)
 ![Recent activity](https://cards.beniwal.me/api/activity.svg)
 ![Weather](https://cards.beniwal.me/api/weather.svg)
+![Pixel cat](https://cards.beniwal.me/api/cat.svg)
 -->
