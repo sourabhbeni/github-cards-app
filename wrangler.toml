@@ -1,0 +1,26 @@
+name = "github-cards-app"
+main = "src/worker.js"
+compatibility_date = "2026-12-31"
+
+[vars]
+DEFAULT_USER = "sourabhbeni"
+CACHE_TTL_SEC = "1800"
+# Change these to your own (see README Configuration):
+HERO_TITLE = "Hi, I'm Saurabh"
+HERO_SUBTITLE = "Cybersecurity student · Irvine, California"
+HERO_TAGLINE = "Privacy is a myth."
+HERO_SKILLS = "Python · AWS · SQL · ethical hacking"
+SITE_LABEL = "beniwal.me"
+WEATHER_CITY = "Irvine, California"
+WEATHER_LAT = "33.6846"
+WEATHER_LON = "-117.8265"
+WEATHER_TZ = "America/Los_Angeles"
+
+# 1) npx wrangler kv namespace create CARDS_KV
+# 2) paste the returned id below, uncomment:
+# [[kv_namespaces]]
+# binding = "CARDS_KV"
+# id = "PASTE_KV_NAMESPACE_ID"
+
+# Optional exact streak + higher GitHub rate limit (never commit the value):
+#   npx wrangler secret put GITHUB_TOKEN
