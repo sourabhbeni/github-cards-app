@@ -92,12 +92,31 @@ export const render = {
     const cloud=(x,y,sc,op,dur)=>`<g transform="translate(${x},${y}) scale(${sc})" opacity="${op}"><g fill="#E2E8F0"><ellipse cx="0" cy="0" rx="34" ry="16"/><ellipse cx="-24" cy="6" rx="24" ry="12"/><ellipse cx="24" cy="6" rx="26" ry="13"/><animateTransform attributeName="transform" type="translate" values="0 0;14 0;0 0" dur="${dur}s" repeatCount="indefinite"/></g></g>`;
     const drops=rainy?[0,1,2,3,4,5].map(i=>`<line x1="${70+i*34}" y1="150" x2="${62+i*34}" y2="172" stroke="#7DD3FC" stroke-width="3" stroke-linecap="round" opacity=".8"><animate attributeName="opacity" values=".15;.9;.15" dur="${1.1+i*.17}s" repeatCount="indefinite"/></line>`).join(''):'';
     const flakes=snowy?[0,1,2,3,4,5].map(i=>`<circle cx="${66+i*36}" cy="${146+(i%3)*18}" r="4" fill="#F8FAFC" opacity=".9"><animate attributeName="cy" values="${146+(i%3)*18};${196+(i%3)*10};${146+(i%3)*18}" dur="${3+i*.4}s" repeatCount="indefinite"/></circle>`).join(''):'';
-    const monitorRows=rows.length?rows.map((r,i)=>`<g><circle cx="356" cy="${146+i*42}" r="5" fill="#34D399"/><text x="370" y="${142+i*42}" font-size="16" font-weight="700">${esc(trunc(r.name,24))}</text><text x="370" y="${160+i*42}" font-size="12" class="muted">${esc(trunc(r.language||'—',16))} · ${fmt(r.stargazers_count)} star${r.stargazers_count===1?'':'s'} · ${esc(isoDay(r.pushed_at))}</text></g>`).join('')
+    const monitorRows=rows.length?rows.map((r,i)=>`<g><circle cx="356" cy="${148+i*34}" r="5" fill="#34D399"/><text x="370" y="${144+i*34}" font-size="15" font-weight="700">${esc(trunc(r.name,24))}</text><text x="370" y="${160+i*34}" font-size="11" class="muted">${esc(trunc(r.language||'—',16))} · ${fmt(r.stargazers_count)} star${r.stargazers_count===1?'':'s'} · ${esc(isoDay(r.pushed_at))}</text></g>`).join('')
       :`<text x="356" y="160" class="small muted">Activity warming up — refresh shortly.</text>`;
-    return shell(700,470,'The room',`
-    <rect x="24" y="356" width="652" height="92" rx="14" fill="#1E293B" opacity=".55"/>
-    <line x1="24" y1="356" x2="676" y2="356" stroke="#ffffff" stroke-opacity=".14"/>
-    <ellipse cx="170" cy="430" rx="118" ry="16" fill="#7C3AED" opacity=".22"/>
+    // Mini contribution heatmap: last 26 weeks (Sun-aligned) on the monitor.
+    const contrib=d?.contributions||d?.streak||null;
+    const counts=new Map((contrib?.days||[]).map(x=>[x.date,x.count||0]));
+    const todayUtc=new Date(isoDay(Date.now())+'T00:00:00Z');
+    const heatStart=new Date(todayUtc-(todayUtc.getUTCDay()+25*7)*dayMs);
+    const heatColor=c=>c<=0?'#ffffff':c===1?'#134E4A':c<=3?'#0F766E':c<=6?'#14B8A6':'#34D399';
+    const heatCells=Array.from({length:26*7},(_,i)=>{
+      const date=new Date(heatStart.getTime()+Math.floor(i/7)*7*dayMs+(i%7)*dayMs);
+      const key=isoDay(date), future=date>todayUtc, c=counts.get(key)||0;
+      const x=368+Math.floor(i/7)*10, y=340+(i%7)*10;
+      return `<rect data-date="${key}" x="${x}" y="${y}" width="8" height="8" rx="2" fill="${heatColor(c)}" fill-opacity="${future?.04:c<=0?.08:1}"><title>${key}: ${c} contribution${c===1?'':'s'}</title></rect>`;
+    }).join('');
+    const contribLabel=!contrib?'warming up':contrib.source==='calendar'?'exact calendar':'approx. public pushes';
+    const contribHead=`<line x1="342" y1="308" x2="656" y2="308" stroke="#ffffff" stroke-opacity=".12"/>
+    <text x="356" y="328" font-size="13" font-weight="800">Contributions</text>
+    <text x="646" y="328" text-anchor="end" font-size="11" class="muted">${fmt(contrib?.total)} total · ${contrib?contrib.current+'d streak':'— streak'}</text>
+    ${heatCells}
+    <text x="356" y="420" font-size="10" class="muted">last 26 weeks · ${contribLabel}</text>
+    <text x="646" y="420" text-anchor="end" font-size="10" class="muted">less → more</text>`;
+    return shell(700,560,'The room',`
+    <rect x="24" y="446" width="652" height="98" rx="14" fill="#1E293B" opacity=".55"/>
+    <line x1="24" y1="446" x2="676" y2="446" stroke="#ffffff" stroke-opacity=".14"/>
+    <ellipse cx="170" cy="532" rx="118" ry="16" fill="#7C3AED" opacity=".22"/>
     <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${cloudy?'#334155':'#1D4ED8'}"/><stop offset="1" stop-color="${cloudy?'#64748B':'#38BDF8'}"/></linearGradient>
     <clipPath id="winClip"><rect x="40" y="82" width="232" height="226" rx="12"/></clipPath></defs>
     <rect x="32" y="74" width="248" height="242" rx="16" fill="#0F172A" stroke="#ffffff" stroke-opacity=".28" stroke-width="2"/>
@@ -116,20 +135,25 @@ export const render = {
     <text x="52" y="248" font-size="44" font-weight="800">${w?Math.round(w.temp)+'°F':'—'}</text>
     <text x="52" y="276" font-size="17" font-weight="700">${esc(trunc(label,20))}</text>
     <text x="52" y="298" font-size="11" fill="#E2E8F0">${esc(trunc((cfg.city||'Local').split(',')[0],14))} · feels ${w?Math.round(w.feels)+'°':'—'} · ${w?fmt(w.humidity)+'%':'—'} · ${w?Math.round(w.wind)+' mph':'—'}</text>
-    <rect x="330" y="82" width="338" height="262" rx="16" fill="#020617" stroke="#34D399" stroke-opacity=".45" stroke-width="2"/>
-    <rect x="342" y="94" width="314" height="238" rx="10" fill="#0B1220"/>
+    <rect x="40" y="352" width="224" height="10" rx="5" fill="#92400E" opacity=".8"/>
+    ${[0,1,2,3,4].map(i=>`<rect x="${56+i*24}" y="${316+(i%3)*4}" width="16" height="${36-(i%3)*4}" rx="3" fill="${['#2563EB','#06B6D4','#7C3AED','#34D399','#F59E0B'][i]}" opacity=".85"/>`).join('')}
+    <path d="M216 352 q-16-34 4-52 q4 26 14 34 q10-22 24-28 q-2 30-16 46 Z" fill="#22C55E" opacity=".8"/>
+    <path d="M206 352 h48 l-7 30 h-34 Z" fill="#B45309"/>
+    <rect x="330" y="82" width="338" height="352" rx="16" fill="#020617" stroke="#34D399" stroke-opacity=".45" stroke-width="2"/>
+    <rect x="342" y="94" width="314" height="328" rx="10" fill="#0B1220"/>
     <circle cx="362" cy="114" r="5" fill="#F87171"/><circle cx="380" cy="114" r="5" fill="#FACC15"/><circle cx="398" cy="114" r="5" fill="#34D399"/>
     <text x="416" y="120" font-size="15" font-weight="800">Recent activity</text>
     <line x1="342" y1="130" x2="656" y2="130" stroke="#ffffff" stroke-opacity=".12"/>
     ${monitorRows}
-    <rect x="478" y="344" width="42" height="26" fill="#334155"/>
-    <rect x="438" y="368" width="122" height="10" rx="5" fill="#475569"/>
-    <rect x="306" y="378" width="382" height="14" rx="7" fill="#92400E" opacity=".85"/>
-    <rect x="330" y="392" width="14" height="52" fill="#78350F"/><rect x="654" y="392" width="14" height="52" fill="#78350F"/>
-    <rect x="420" y="402" width="160" height="12" rx="6" fill="#1F2937" stroke="#ffffff" stroke-opacity=".18"/>
+    ${contribHead}
+    <rect x="478" y="434" width="42" height="24" fill="#334155"/>
+    <rect x="438" y="456" width="122" height="10" rx="5" fill="#475569"/>
+    <rect x="306" y="466" width="382" height="14" rx="7" fill="#92400E" opacity=".85"/>
+    <rect x="330" y="480" width="14" height="52" fill="#78350F"/><rect x="654" y="480" width="14" height="52" fill="#78350F"/>
+    <rect x="420" y="490" width="160" height="12" rx="6" fill="#1F2937" stroke="#ffffff" stroke-opacity=".18"/>
     <circle cx="646" cy="64" r="7" fill="#FACC15" opacity=".9"><animate attributeName="opacity" values=".5;1;.5" dur="3s" repeatCount="indefinite"/></circle>
     <path d="M646 71 L622 118 H670 Z" fill="#FACC15" opacity=".10"/>
-    <g transform="translate(96,348) scale(1.55)"><g>
+    <g transform="translate(96,438) scale(1.55)"><g>
       <rect x="38" y="34" width="10" height="26" rx="2" fill="#F59E0B"><animateTransform attributeName="transform" type="rotate" values="-7 38 60;11 38 60;-7 38 60" dur="1.8s" repeatCount="indefinite"/></rect>
       <rect x="0" y="18" width="44" height="30" rx="2" fill="#FBBF24"/><rect x="2" y="2" width="10" height="14" rx="2" fill="#FBBF24"/><rect x="30" y="2" width="10" height="14" rx="2" fill="#FBBF24"/>
       <rect x="4" y="5" width="5" height="7" rx="2" fill="#FDE68A"/><rect x="33" y="5" width="5" height="7" rx="2" fill="#FDE68A"/>
@@ -138,7 +162,7 @@ export const render = {
       <rect x="19" y="34" width="6" height="4" rx="2" fill="#F472B6"/><rect x="6" y="48" width="9" height="8" rx="2" fill="#F59E0B"/><rect x="29" y="48" width="9" height="8" rx="2" fill="#F59E0B"/>
       <animateTransform attributeName="transform" type="translate" values="0 0;0 -2.5;0 0" dur="5s" repeatCount="indefinite"/>
     </g></g>
-    <text x="196" y="408" class="small muted">weather out the window · repos on the monitor</text>`,
+    <text x="40" y="416" class="small muted">weather outside · GitHub inside</text>`,
     `@${user} · ${esc(cfg.city||'Local weather')} outside, GitHub inside`);
   },
   cat:(user)=>shell(700,200,'Pixel cat says hi',`
@@ -166,6 +190,14 @@ function streakFromDays(days,total,source){
   let current=0; while(set.has(isoDay(cursor))){current++;cursor=new Date(cursor-dayMs);}
   return {total,current,longest,source};
 }
+// counts: Map<isoDay,number>. Returns streak fields + per-day counts for the
+// room heatmap. source 'calendar' = exact GraphQL, 'events' = approx pushes.
+function contributionsFromCounts(counts,total,source){
+  const days=[...counts].filter(([,c])=>c>0).map(([date])=>date);
+  return {...streakFromDays(days,total,source),
+    days:[...counts].map(([date,count])=>({date,count})).sort((a,b)=>a.date<b.date?-1:1),
+    approx:source!=='calendar'};
+}
 async function gh(fetchFn,env,path){
   const r=await fetchFn(`https://api.github.com${path}`,{headers:{accept:'application/vnd.github+json','user-agent':'github-cards-app',...(env.GITHUB_TOKEN?{authorization:`Bearer ${env.GITHUB_TOKEN}`}:{})}});
   if(!r.ok) throw new Error(`GitHub ${r.status}`);
@@ -181,24 +213,33 @@ async function fetchGitHub(fetchFn,env,user){
   const langMap=new Map();
   for(const r of own) if(r.language) langMap.set(r.language,(langMap.get(r.language)||0)+Math.max(1,r.size||1));
   const langTotal=[...langMap.values()].reduce((a,b)=>a+b,0)||1;
-  let streak;
+  let contributions;
   if(env.GITHUB_TOKEN){
     try{
       const q=`query($login:String!){user(login:$login){contributionsCollection{contributionCalendar{totalContributions weeks{contributionDays{date contributionCount}}}}}}`;
       const r=await fetchFn('https://api.github.com/graphql',{method:'POST',headers:{authorization:`Bearer ${env.GITHUB_TOKEN}`,'content-type':'application/json','user-agent':'github-cards-app'},body:JSON.stringify({query:q,variables:{login:user}})});
       if(!r.ok) throw new Error('graphql');
       const cal=(await r.json())?.data?.user?.contributionsCollection?.contributionCalendar;
-      const days=cal.weeks.flatMap(w=>w.contributionDays).filter(d=>d.contributionCount>0).map(d=>d.date);
-      streak=streakFromDays(days,cal.totalContributions,'calendar');
+      if(!cal) throw new Error('graphql empty');
+      const counts=new Map(cal.weeks.flatMap(w=>w.contributionDays).map(d=>[d.date,d.contributionCount||0]));
+      contributions=contributionsFromCounts(counts,cal.totalContributions,'calendar');
     }catch{ /* fall through to events */ }
   }
-  if(!streak){
-    const pushes=(events||[]).filter(e=>e.type==='PushEvent');
-    streak=streakFromDays(pushes.map(e=>isoDay(e.created_at)),pushes.length,'events');
+  if(!contributions){
+    // No token: approximate from recent public push events, counting commits
+    // per push (payload.size, else commits array, else 1). Labelled approx.
+    const counts=new Map(); let total=0;
+    for(const e of (events||[]).filter(e=>e.type==='PushEvent')){
+      const n=e.payload?.size??e.payload?.commits?.length??1;
+      const day=isoDay(e.created_at);
+      counts.set(day,(counts.get(day)||0)+n); total+=n;
+    }
+    contributions=contributionsFromCounts(counts,total,'events');
   }
   return {user:profile,repos:repos.slice(0,10),stars:own.reduce((a,r)=>a+(r.stargazers_count||0),0),
     forks:own.reduce((a,r)=>a+(r.forks_count||0),0),
-    langs:[...langMap].map(([name,v])=>({name,pct:v/langTotal*100})).sort((a,b)=>b.pct-a.pct),streak};
+    langs:[...langMap].map(([name,v])=>({name,pct:v/langTotal*100})).sort((a,b)=>b.pct-a.pct),
+    streak:contributions,contributions};
 }
 const WMO={0:'Clear',1:'Mostly clear',2:'Partly cloudy',3:'Overcast',45:'Fog',48:'Fog',51:'Drizzle',53:'Drizzle',55:'Drizzle',61:'Rain',63:'Rain',65:'Heavy rain',71:'Snow',73:'Snow',75:'Snow',80:'Showers',81:'Showers',82:'Heavy showers',95:'Thunderstorm'};
 async function fetchWeather(fetchFn,env={}){
@@ -233,7 +274,7 @@ export async function handle(request,env={},store,fetchFn=globalThis.fetch){
   const path=(url.pathname.replace(/\/$/,'')||'/').replace(/\.svg$/i,'');
   if(path==='/'||path==='/health') return new Response(head?null:JSON.stringify({ok:true,service:'github-cards-app',user,card_mode:(env.CARD_MODE||'local').toLowerCase()==='camo'?'camo':'local',card_base_url:env.CARD_BASE_URL||null,endpoints:['/api/views.svg','/api/trophy.svg','/api/stats.svg','/api/langs.svg','/api/streak.svg','/api/hero.svg','/api/weather.svg','/api/activity.svg','/api/cat.svg','/api/room.svg']}),{headers:{'content-type':'application/json'}});
   if(path==='/api/hero'){
-    const {data,state}=await cached(store,`github:${user}:v1`,ttl,()=>fetchGitHub(fetchFn,env,user));
+    const {data,state}=await cached(store,`github:${user}:v2`,ttl,()=>fetchGitHub(fetchFn,env,user));
     return svgResponse(render.hero(user,cfg,data),{state,head});
   }
   if(path==='/api/cat') return svgResponse(render.cat(user),{head});
@@ -248,7 +289,7 @@ export async function handle(request,env={},store,fetchFn=globalThis.fetch){
   }
   if(path==='/api/room'){
     const [ghR,wxR]=await Promise.all([
-      cached(store,`github:${user}:v1`,ttl,()=>fetchGitHub(fetchFn,env,user)),
+      cached(store,`github:${user}:v2`,ttl,()=>fetchGitHub(fetchFn,env,user)),
       cached(store,`weather:${env.WEATHER_LAT||'unset'},${env.WEATHER_LON||'unset'}`,ttl,()=>fetchWeather(fetchFn,env)),
     ]);
     const state=[ghR.state,wxR.state].includes('placeholder')?'placeholder':[ghR.state,wxR.state].includes('stale')?'stale':[ghR.state,wxR.state].includes('live')?'live':'cache';
@@ -256,7 +297,7 @@ export async function handle(request,env={},store,fetchFn=globalThis.fetch){
   }
   const kind={'/api/stats':'stats','/api/langs':'langs','/api/streak':'streak','/api/trophy':'trophy','/api/activity':'activity'}[path];
   if(kind){
-    const {data,state}=await cached(store,`github:${user}:v1`,ttl,()=>fetchGitHub(fetchFn,env,user));
+    const {data,state}=await cached(store,`github:${user}:v2`,ttl,()=>fetchGitHub(fetchFn,env,user));
     return svgResponse(render[kind](user,data),{state,head});
   }
   return new Response('Not found',{status:404});
