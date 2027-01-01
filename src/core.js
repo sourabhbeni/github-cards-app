@@ -32,7 +32,7 @@ export const render = {
     statBox(24,80,'REPOSITORIES',fmt(d?.user?.public_repos)),statBox(190,80,'TOTAL STARS',fmt(d?.stars)),
     statBox(356,80,'FOLLOWERS',fmt(d?.user?.followers)),statBox(522,80,'FOLLOWING',fmt(d?.user?.following)),
     statBox(24,164,'FORKS',fmt(d?.forks)),statBox(190,164,'SINCE',d?.user?.created_at?new Date(d.user.created_at).getFullYear():'—'),
-    statBox(356,164,'LOCATION',d?.user?.location||'—'),statBox(522,164,'STATUS','building')
+    statBox(356,164,'LOCATION',d?.user?.location||'—'),statBox(522,164,'PUBLIC GISTS',fmt(d?.user?.public_gists))
   ].join(''),'liquid glass · self-hosted, no third-party card service'),
   langs:(user,d)=>{
     const rows=(d?.langs||[]).slice(0,5); const max=rows[0]?.pct||1;
@@ -64,7 +64,7 @@ export const render = {
     <text x="170" y="126" class="small muted">Feels ${w?Math.round(w.feels)+'°F':'—'} · humidity ${w?fmt(w.humidity)+'%':'—'} · wind ${w?Math.round(w.wind)+' mph':'—'}</text>
     <circle cx="456" cy="88" r="26" fill="#FACC15" opacity=".85"><animate attributeName="r" values="24;28;24" dur="4s" repeatCount="indefinite"/></circle>`,
     'Open-Meteo · no API key'),
-  hero:(user,cfg={})=>shell(860,300,cfg.title||`Hi, I'm ${user}`,`
+  hero:(user,cfg={},d=null)=>shell(860,300,cfg.title||`Hi, I'm ${d?.user?.name||user}`,`
     <rect x="520" y="48" width="290" height="220" rx="18" fill="#ffffff" fill-opacity=".06" stroke="#ffffff" stroke-opacity=".14"/>
     <rect x="556" y="92" width="160" height="104" rx="10" fill="#0B1220" stroke="#34D399" stroke-opacity=".5"/>
     ${[0,1,2,3].map(i=>`<rect x="570" y="${108+i*20}" width="${110-i*14}" height="7" rx="3.5" fill="${i%2?'#06B6D4':'#34D399'}"><animate attributeName="width" values="20;${110-i*14};20" dur="${2.4+i*.5}s" repeatCount="indefinite"/></rect>`).join('')}
@@ -76,11 +76,71 @@ export const render = {
       <rect x="9" y="24" width="7" height="9" rx="2" fill="#111827"/><rect x="27" y="24" width="7" height="9" rx="2" fill="#111827"/>
       <rect x="19" y="34" width="6" height="4" rx="2" fill="#F472B6"/><rect x="6" y="48" width="9" height="8" rx="2" fill="#F59E0B"/><rect x="29" y="48" width="9" height="8" rx="2" fill="#F59E0B"/>
     </g></g>
-    <text x="24" y="104" class="small muted">${esc(cfg.subtitle||'Building in public')}</text>
-    <text x="24" y="148" class="num">${esc(cfg.tagline||'Self-hosted profile cards.')}</text>
-    <text x="24" y="190" class="small muted">${esc(cfg.skills||'Open source · Docker · Cloudflare')}</text>
-    <rect x="24" y="222" width="190" height="40" rx="20" fill="url(#mint)"/><text x="119" y="248" text-anchor="middle" class="small" font-weight="800" fill="#06281D">${esc(cfg.site||'github.com/'+user)}</text>`,
+    <text x="24" y="104" class="small muted">${esc(cfg.subtitle||d?.user?.bio||[d?.user?.company,d?.user?.location].filter(Boolean).join(' · ')||'Building in public')}</text>
+    <text x="24" y="148" class="num">${esc(cfg.tagline||(d?.user?.location?`Based in ${d.user.location}`:'Self-hosted profile cards.'))}</text>
+    <text x="24" y="190" class="small muted">${esc(cfg.skills||((d?.langs||[]).slice(0,4).map(l=>l.name).join(' · '))||'Open source')}</text>
+    <rect x="24" y="222" width="190" height="40" rx="20" fill="url(#mint)"/><text x="119" y="248" text-anchor="middle" class="small" font-weight="800" fill="#06281D">${esc(cfg.site||(d?.user?.blog?String(d.user.blog).replace(/^https?:\/\//,'').replace(/\/$/,''):'github.com/'+user))}</text>`,
     `@${user} · tiny room, self-hosted`),
+
+  room:(user,d,w,cfg={})=>{
+    const label=w?.label||'Weather warming up';
+    const low=label.toLowerCase();
+    const rainy=/rain|drizzle|shower|thunder/.test(low), snowy=/snow/.test(low), foggy=/fog/.test(low);
+    const cloudy=rainy||snowy||foggy||/cloud|overcast/.test(low);
+    const trunc=(t,n)=>{t=String(t??'');return t.length>n?t.slice(0,n-1)+'…':t;};
+    const rows=(d?.repos||[]).slice(0,5);
+    const cloud=(x,y,sc,op,dur)=>`<g transform="translate(${x},${y}) scale(${sc})" opacity="${op}"><g fill="#E2E8F0"><ellipse cx="0" cy="0" rx="34" ry="16"/><ellipse cx="-24" cy="6" rx="24" ry="12"/><ellipse cx="24" cy="6" rx="26" ry="13"/><animateTransform attributeName="transform" type="translate" values="0 0;14 0;0 0" dur="${dur}s" repeatCount="indefinite"/></g></g>`;
+    const drops=rainy?[0,1,2,3,4,5].map(i=>`<line x1="${70+i*34}" y1="150" x2="${62+i*34}" y2="172" stroke="#7DD3FC" stroke-width="3" stroke-linecap="round" opacity=".8"><animate attributeName="opacity" values=".15;.9;.15" dur="${1.1+i*.17}s" repeatCount="indefinite"/></line>`).join(''):'';
+    const flakes=snowy?[0,1,2,3,4,5].map(i=>`<circle cx="${66+i*36}" cy="${146+(i%3)*18}" r="4" fill="#F8FAFC" opacity=".9"><animate attributeName="cy" values="${146+(i%3)*18};${196+(i%3)*10};${146+(i%3)*18}" dur="${3+i*.4}s" repeatCount="indefinite"/></circle>`).join(''):'';
+    const monitorRows=rows.length?rows.map((r,i)=>`<g><circle cx="356" cy="${146+i*42}" r="5" fill="#34D399"/><text x="370" y="${142+i*42}" font-size="16" font-weight="700">${esc(trunc(r.name,24))}</text><text x="370" y="${160+i*42}" font-size="12" class="muted">${esc(trunc(r.language||'—',16))} · ${fmt(r.stargazers_count)} star${r.stargazers_count===1?'':'s'} · ${esc(isoDay(r.pushed_at))}</text></g>`).join('')
+      :`<text x="356" y="160" class="small muted">Activity warming up — refresh shortly.</text>`;
+    return shell(700,470,'The room',`
+    <rect x="24" y="356" width="652" height="92" rx="14" fill="#1E293B" opacity=".55"/>
+    <line x1="24" y1="356" x2="676" y2="356" stroke="#ffffff" stroke-opacity=".14"/>
+    <ellipse cx="170" cy="430" rx="118" ry="16" fill="#7C3AED" opacity=".22"/>
+    <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${cloudy?'#334155':'#1D4ED8'}"/><stop offset="1" stop-color="${cloudy?'#64748B':'#38BDF8'}"/></linearGradient>
+    <clipPath id="winClip"><rect x="40" y="82" width="232" height="226" rx="12"/></clipPath></defs>
+    <rect x="32" y="74" width="248" height="242" rx="16" fill="#0F172A" stroke="#ffffff" stroke-opacity=".28" stroke-width="2"/>
+    <g clip-path="url(#winClip)">
+      <rect x="40" y="82" width="232" height="226" fill="url(#sky)"/>
+      ${cloudy?'':`<circle cx="222" cy="126" r="26" fill="#FACC15"><animate attributeName="r" values="24;28;24" dur="4s" repeatCount="indefinite"/></circle>`}
+      ${cloud(112,124,.85,cloudy?.95:.75,16)}${cloud(196,158,.62,cloudy?.85:.55,21)}
+      ${drops}${flakes}
+      ${foggy?'<rect x="40" y="150" width="232" height="90" fill="#CBD5E1" opacity=".28"/>':''}
+      <path d="M40 268 Q110 232 168 262 T272 256 V308 H40 Z" fill="#14532D" opacity=".75"/>
+      <rect x="40" y="82" width="232" height="226" fill="#ffffff" opacity=".05"/>
+    </g>
+    <line x1="156" y1="82" x2="156" y2="308" stroke="#0F172A" stroke-width="7" opacity=".65"/>
+    <line x1="40" y1="195" x2="272" y2="195" stroke="#0F172A" stroke-width="7" opacity=".65"/>
+    <rect x="24" y="314" width="264" height="12" rx="6" fill="#ffffff" fill-opacity=".20"/>
+    <text x="52" y="248" font-size="44" font-weight="800">${w?Math.round(w.temp)+'°F':'—'}</text>
+    <text x="52" y="276" font-size="17" font-weight="700">${esc(trunc(label,20))}</text>
+    <text x="52" y="298" font-size="11" fill="#E2E8F0">${esc(trunc((cfg.city||'Local').split(',')[0],14))} · feels ${w?Math.round(w.feels)+'°':'—'} · ${w?fmt(w.humidity)+'%':'—'} · ${w?Math.round(w.wind)+' mph':'—'}</text>
+    <rect x="330" y="82" width="338" height="262" rx="16" fill="#020617" stroke="#34D399" stroke-opacity=".45" stroke-width="2"/>
+    <rect x="342" y="94" width="314" height="238" rx="10" fill="#0B1220"/>
+    <circle cx="362" cy="114" r="5" fill="#F87171"/><circle cx="380" cy="114" r="5" fill="#FACC15"/><circle cx="398" cy="114" r="5" fill="#34D399"/>
+    <text x="416" y="120" font-size="15" font-weight="800">Recent activity</text>
+    <line x1="342" y1="130" x2="656" y2="130" stroke="#ffffff" stroke-opacity=".12"/>
+    ${monitorRows}
+    <rect x="478" y="344" width="42" height="26" fill="#334155"/>
+    <rect x="438" y="368" width="122" height="10" rx="5" fill="#475569"/>
+    <rect x="306" y="378" width="382" height="14" rx="7" fill="#92400E" opacity=".85"/>
+    <rect x="330" y="392" width="14" height="52" fill="#78350F"/><rect x="654" y="392" width="14" height="52" fill="#78350F"/>
+    <rect x="420" y="402" width="160" height="12" rx="6" fill="#1F2937" stroke="#ffffff" stroke-opacity=".18"/>
+    <circle cx="646" cy="64" r="7" fill="#FACC15" opacity=".9"><animate attributeName="opacity" values=".5;1;.5" dur="3s" repeatCount="indefinite"/></circle>
+    <path d="M646 71 L622 118 H670 Z" fill="#FACC15" opacity=".10"/>
+    <g transform="translate(96,348) scale(1.55)"><g>
+      <rect x="38" y="34" width="10" height="26" rx="2" fill="#F59E0B"><animateTransform attributeName="transform" type="rotate" values="-7 38 60;11 38 60;-7 38 60" dur="1.8s" repeatCount="indefinite"/></rect>
+      <rect x="0" y="18" width="44" height="30" rx="2" fill="#FBBF24"/><rect x="2" y="2" width="10" height="14" rx="2" fill="#FBBF24"/><rect x="30" y="2" width="10" height="14" rx="2" fill="#FBBF24"/>
+      <rect x="4" y="5" width="5" height="7" rx="2" fill="#FDE68A"/><rect x="33" y="5" width="5" height="7" rx="2" fill="#FDE68A"/>
+      <rect x="9" y="24" width="7" height="9" rx="2" fill="#111827"><animate attributeName="height" values="9;9;1;9" dur="4.4s" repeatCount="indefinite"/></rect>
+      <rect x="27" y="24" width="7" height="9" rx="2" fill="#111827"><animate attributeName="height" values="9;9;1;9" dur="4.4s" repeatCount="indefinite"/></rect>
+      <rect x="19" y="34" width="6" height="4" rx="2" fill="#F472B6"/><rect x="6" y="48" width="9" height="8" rx="2" fill="#F59E0B"/><rect x="29" y="48" width="9" height="8" rx="2" fill="#F59E0B"/>
+      <animateTransform attributeName="transform" type="translate" values="0 0;0 -2.5;0 0" dur="5s" repeatCount="indefinite"/>
+    </g></g>
+    <text x="196" y="408" class="small muted">weather out the window · repos on the monitor</text>`,
+    `@${user} · ${esc(cfg.city||'Local weather')} outside, GitHub inside`);
+  },
   cat:(user)=>shell(700,200,'Pixel cat says hi',`
     <text x="40" y="112" class="num">Self-hosted. No $12/mo.</text>
     <text x="40" y="142" class="small muted">Animated SVG, served by GitHub.</text>
@@ -142,7 +202,8 @@ async function fetchGitHub(fetchFn,env,user){
 }
 const WMO={0:'Clear',1:'Mostly clear',2:'Partly cloudy',3:'Overcast',45:'Fog',48:'Fog',51:'Drizzle',53:'Drizzle',55:'Drizzle',61:'Rain',63:'Rain',65:'Heavy rain',71:'Snow',73:'Snow',75:'Snow',80:'Showers',81:'Showers',82:'Heavy showers',95:'Thunderstorm'};
 async function fetchWeather(fetchFn,env={}){
-  const lat=env.WEATHER_LAT||'33.6846', lon=env.WEATHER_LON||'-117.8265', tz=encodeURIComponent(env.WEATHER_TZ||'America/Los_Angeles');
+  if(!env.WEATHER_LAT||!env.WEATHER_LON) throw new Error('WEATHER_LAT/WEATHER_LON not configured');
+  const lat=env.WEATHER_LAT, lon=env.WEATHER_LON, tz=encodeURIComponent(env.WEATHER_TZ||'auto');
   const u=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=${tz}`;
   const r=await fetchFn(u); if(!r.ok) throw new Error(`weather ${r.status}`);
   const c=(await r.json()).current;
@@ -170,8 +231,11 @@ export async function handle(request,env={},store,fetchFn=globalThis.fetch){
   const head=request.method==='HEAD';
   // Accept both /api/hero and /api/hero.svg (GitHub Camo + README friendly).
   const path=(url.pathname.replace(/\/$/,'')||'/').replace(/\.svg$/i,'');
-  if(path==='/'||path==='/health') return new Response(head?null:JSON.stringify({ok:true,service:'github-cards-app',user,card_mode:(env.CARD_MODE||'local').toLowerCase()==='camo'?'camo':'local',card_base_url:env.CARD_BASE_URL||null,endpoints:['/api/views.svg','/api/trophy.svg','/api/stats.svg','/api/langs.svg','/api/streak.svg','/api/hero.svg','/api/weather.svg','/api/activity.svg','/api/cat.svg']}),{headers:{'content-type':'application/json'}});
-  if(path==='/api/hero') return svgResponse(render.hero(user,cfg),{head});
+  if(path==='/'||path==='/health') return new Response(head?null:JSON.stringify({ok:true,service:'github-cards-app',user,card_mode:(env.CARD_MODE||'local').toLowerCase()==='camo'?'camo':'local',card_base_url:env.CARD_BASE_URL||null,endpoints:['/api/views.svg','/api/trophy.svg','/api/stats.svg','/api/langs.svg','/api/streak.svg','/api/hero.svg','/api/weather.svg','/api/activity.svg','/api/cat.svg','/api/room.svg']}),{headers:{'content-type':'application/json'}});
+  if(path==='/api/hero'){
+    const {data,state}=await cached(store,`github:${user}:v1`,ttl,()=>fetchGitHub(fetchFn,env,user));
+    return svgResponse(render.hero(user,cfg,data),{state,head});
+  }
   if(path==='/api/cat') return svgResponse(render.cat(user),{head});
   if(path==='/api/views'){
     const key=`views:${user}`; let count=+(await store.get(key).catch(()=>0))||0;
@@ -179,8 +243,16 @@ export async function handle(request,env={},store,fetchFn=globalThis.fetch){
     return svgResponse(render.views(user,count),{cache:0,state:'live',head});
   }
   if(path==='/api/weather'){
-    const {data,state}=await cached(store,`weather:${env.WEATHER_LAT||'33.6846'},${env.WEATHER_LON||'-117.8265'}`,ttl,()=>fetchWeather(fetchFn,env));
+    const {data,state}=await cached(store,`weather:${env.WEATHER_LAT||'unset'},${env.WEATHER_LON||'unset'}`,ttl,()=>fetchWeather(fetchFn,env));
     return svgResponse(render.weather(data,cfg),{state,head});
+  }
+  if(path==='/api/room'){
+    const [ghR,wxR]=await Promise.all([
+      cached(store,`github:${user}:v1`,ttl,()=>fetchGitHub(fetchFn,env,user)),
+      cached(store,`weather:${env.WEATHER_LAT||'unset'},${env.WEATHER_LON||'unset'}`,ttl,()=>fetchWeather(fetchFn,env)),
+    ]);
+    const state=[ghR.state,wxR.state].includes('placeholder')?'placeholder':[ghR.state,wxR.state].includes('stale')?'stale':[ghR.state,wxR.state].includes('live')?'live':'cache';
+    return svgResponse(render.room(user,ghR.data,wxR.data,cfg),{state,head});
   }
   const kind={'/api/stats':'stats','/api/langs':'langs','/api/streak':'streak','/api/trophy':'trophy','/api/activity':'activity'}[path];
   if(kind){
