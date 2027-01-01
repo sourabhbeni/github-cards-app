@@ -4,12 +4,20 @@ import { handle } from '../src/core.js';
 const mem = new Map();
 const store = { get: async k => mem.get(k) ?? null, set: async (k, v) => mem.set(k, v) };
 const today = new Date().toISOString();
+const yesterday = new Date(Date.now() - 864e5).toISOString();
 const mockFetch = async url => {
   const j = o => ({ ok: true, status: 200, json: async () => o });
+  if (url.includes('/graphql')) return j({ data: { user: { contributionsCollection: { contributionCalendar: {
+    totalContributions: 9,
+    weeks: [{ contributionDays: [
+      { date: yesterday.slice(0, 10), contributionCount: 2 },
+      { date: today.slice(0, 10), contributionCount: 7 }] }] } } } } });
   if (url.includes('/users/octocat/repos')) return j([
     { name: 'demo-repo', fork: false, language: 'JavaScript', size: 900, stargazers_count: 12, forks_count: 2, pushed_at: today },
     { name: 'other-repo', fork: false, language: 'Python', size: 600, stargazers_count: 3, forks_count: 1, pushed_at: today }]);
-  if (url.includes('/events/public')) return j([{ type: 'PushEvent', created_at: today }]);
+  if (url.includes('/events/public')) return j([
+    { type: 'PushEvent', created_at: today, payload: { size: 3 } },
+    { type: 'PushEvent', created_at: yesterday, payload: { commits: [{}, {}] } }]);
   if (url.includes('/users/octocat')) return j({ login: 'octocat', public_repos: 42, followers: 6, following: 3, location: 'San Francisco', name: 'The Octocat', blog: 'https://github.blog', public_gists: 8, created_at: '2019-01-01T00:00:00Z' });
   if (url.includes('open-meteo')) return j({ current: { temperature_2m: 61, apparent_temperature: 60, relative_humidity_2m: 70, weather_code: 3, wind_speed_10m: 5 } });
   throw new Error('unexpected ' + url);
@@ -34,7 +42,7 @@ assert.ok(vNo.includes('>2<'), 'count=false does not increment');
 assert.ok((await (await get('/api/stats')).text()).includes('42'));
 assert.ok((await (await get('/api/langs')).text()).includes('JavaScript'));
 // stale fallback: expire cache, GitHub now 403 rate-limited
-const cached = JSON.parse(mem.get('github:octocat:v1')); cached.ts = 0; mem.set('github:octocat:v1', JSON.stringify(cached));
+const cached = JSON.parse(mem.get('github:octocat:v2')); cached.ts = 0; mem.set('github:octocat:v2', JSON.stringify(cached));
 const limited = async () => ({ ok: false, status: 403, json: async () => ({}) });
 const stale = await get('/api/stats', limited);
 assert.equal(stale.headers.get('x-data-state'), 'stale');
@@ -46,6 +54,18 @@ assert.equal(ph.headers.get('x-data-state'), 'placeholder');
 assert.equal(ph.status, 200);
 assert.ok((await (await get('/api/room')).text()).includes('demo-repo'), 'room monitor lists repos');
 assert.ok((await (await get('/api/room.svg')).text()).includes('61°F'), 'room window shows weather');
+// contributions heatmap on room monitor: approx from public pushes (3+2 commits)
+const roomApprox = await (await get('/api/room.svg')).text();
+assert.ok(roomApprox.includes('Contributions'), 'room monitor has contributions');
+assert.ok(roomApprox.includes('5 total · 2d streak') && roomApprox.includes('approx. public pushes'), 'approx total/streak labelled');
+assert.equal((roomApprox.match(/data-date=/g) || []).length, 26 * 7, '26x7 heatmap cells');
+assert.ok(roomApprox.includes(`${today.slice(0, 10)}: 3 contributions`), 'today cell count from push size');
+assert.ok(roomApprox.includes('last 26 weeks'), 'heatmap range labelled');
+// exact calendar via GraphQL when token set (fresh store)
+const tokenStore = { get: async () => null, set: async () => {} };
+const roomExact = await (await handle(new Request('http://x/api/room.svg'), { ...testEnv, GITHUB_TOKEN: 'test-token' }, tokenStore, mockFetch)).text();
+assert.ok(roomExact.includes('9 total · 2d streak') && roomExact.includes('exact calendar'), 'exact total/streak labelled');
+assert.ok(roomExact.includes(`${today.slice(0, 10)}: 7 contributions`), 'today cell count from calendar');
 assert.ok((await (await get('/api/hero')).text()).includes('The Octocat'), 'hero name from GitHub API');
 assert.ok((await (await get('/api/stats')).text()).includes('PUBLIC GISTS'), 'stats gists from API, no hardcoded status');
 assert.ok(!(await (await get('/api/stats')).text()).includes('building'), 'no hardcoded building status');
