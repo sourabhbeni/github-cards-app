@@ -18,7 +18,9 @@ const mockFetch = async url => {
   if (url.includes('/events/public')) return j([
     { type: 'PushEvent', created_at: today, payload: { size: 3 } },
     { type: 'PushEvent', created_at: yesterday, payload: { commits: [{}, {}] } }]);
-  if (url.includes('/users/octocat')) return j({ login: 'octocat', public_repos: 42, followers: 6, following: 3, location: 'San Francisco', name: 'The Octocat', blog: 'https://github.blog', public_gists: 8, created_at: '2019-01-01T00:00:00Z' });
+  if (url.includes('/users/sourabhbeni/repos')) return j([]);
+  if (url.includes('/users/sourabhbeni')) return j({ login: 'sourabhbeni', public_repos: 77, followers: 6, following: 3, location: 'Irvine, California', name: 'SAURABH', blog: 'https://beniwal.me', public_gists: 0, created_at: '2018-01-01T00:00:00Z' });
+  if (url.includes('/users/octocat')) return j({ login: 'octocat', public_repos: 42, followers: 6, following: 3, location: 'San Francisco', name: 'The Octocat', company: '@github', blog: 'https://github.blog', public_gists: 8, created_at: '2019-01-01T00:00:00Z' });
   if (url.includes('open-meteo')) return j({ current: { temperature_2m: 61, apparent_temperature: 60, relative_humidity_2m: 70, weather_code: 3, wind_speed_10m: 5 } });
   throw new Error('unexpected ' + url);
 };
@@ -69,4 +71,28 @@ assert.ok(roomExact.includes(`${today.slice(0, 10)}: 7 contributions`), 'today c
 assert.ok((await (await get('/api/hero')).text()).includes('The Octocat'), 'hero name from GitHub API');
 assert.ok((await (await get('/api/stats')).text()).includes('PUBLIC GISTS'), 'stats gists from API, no hardcoded status');
 assert.ok(!(await (await get('/api/stats')).text()).includes('building'), 'no hardcoded building status');
+// Regression: personal HERO/SITE/WEATHER env belongs to DEFAULT_USER only.
+// ?username=octocat must not leak the default user's hero/site/city.
+const personalEnv = { DEFAULT_USER: 'sourabhbeni', HERO_TITLE: "Saurabh",
+  HERO_SUBTITLE: 'Cybersecurity student · Irvine, California', HERO_TAGLINE: 'Privacy is a myth.',
+  HERO_SKILLS: 'Python · AWS · SQL · ethical hacking', SITE_LABEL: 'beniwal.me',
+  WEATHER_CITY: 'Irvine, California', WEATHER_LAT: '33.6846', WEATHER_LON: '-117.8265', WEATHER_TZ: 'America/Los_Angeles' };
+const freshStore = () => { const m = new Map(); return { get: async k => m.get(k) ?? null, set: async (k, v) => m.set(k, v) }; };
+const heroOcto = await (await handle(new Request('http://x/api/hero.svg?username=octocat'), personalEnv, freshStore(), mockFetch)).text();
+assert.ok(heroOcto.includes('The Octocat') && heroOcto.includes('San Francisco') && heroOcto.includes('github.blog'), 'octocat hero from GitHub profile');
+for (const leak of ['Saurabh', 'beniwal.me', 'Irvine', 'Privacy is a myth', 'Cybersecurity student'])
+  assert.ok(!heroOcto.includes(leak), `octocat hero must not leak ${leak}`);
+const heroDefault = await (await handle(new Request('http://x/api/hero.svg'), personalEnv, freshStore(), mockFetch)).text();
+assert.ok(heroDefault.includes("Saurabh") && heroDefault.includes('beniwal.me') && heroDefault.includes('Privacy is a myth'), 'default hero keeps personal env');
+const heroExplicit = await (await handle(new Request('http://x/api/hero.svg?username=SourabhBeni'), personalEnv, freshStore(), mockFetch)).text();
+assert.ok(heroExplicit.includes("Saurabh"), 'explicit default username (any case) keeps personal env');
+const wxOcto = await handle(new Request('http://x/api/weather.svg?username=octocat'), personalEnv, freshStore(), mockFetch);
+const wxOctoBody = await wxOcto.text();
+assert.equal(wxOcto.headers.get('x-data-state'), 'placeholder', 'octocat weather placeholder, not default city');
+assert.ok(!wxOctoBody.includes('Irvine') && !wxOctoBody.includes('61°F'), 'octocat weather must not leak Irvine');
+const wxDefault = await (await handle(new Request('http://x/api/weather.svg'), personalEnv, freshStore(), mockFetch)).text();
+assert.ok(wxDefault.includes('Irvine, California') && wxDefault.includes('61°F'), 'default weather keeps config city');
+const roomOcto = await (await handle(new Request('http://x/api/room.svg?username=octocat'), personalEnv, freshStore(), mockFetch)).text();
+assert.ok(!roomOcto.includes('Irvine'), 'octocat room must not leak Irvine');
+assert.ok(roomOcto.includes('demo-repo'), 'octocat room still shows octocat activity');
 console.log('ALL TESTS PASS');
