@@ -16,7 +16,7 @@ const mockFetch = async url => {
 };
 const get = (p, fetchFn = mockFetch, env = {}) => handle(new Request('http://x' + p), env, store, fetchFn);
 
-for (const p of ['/api/hero','/api/views','/api/trophy','/api/stats','/api/langs','/api/streak','/api/weather','/api/activity']) {
+for (const p of ['/api/hero','/api/views','/api/trophy','/api/stats','/api/langs','/api/streak','/api/weather','/api/activity','/api/cat']) {
   const r = await get(p); const body = await r.text();
   assert.equal(r.status, 200, p);
   assert.match(r.headers.get('content-type'), /image\/svg\+xml/, p);
