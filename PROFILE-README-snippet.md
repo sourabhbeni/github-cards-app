@@ -37,3 +37,13 @@
 ![The room — weather window, activity monitor](https://cards.beniwal.me/api/room.svg)
 ![Pixel cat](https://cards.beniwal.me/api/cat.svg)
 -->
+
+<!-- Clean profile layout (recommended): hero + room + stats + langs only.
+     Drop views/trophy/streak/cat from the README to avoid clutter (cat is
+     already in the room card; endpoints/files still exist). Add local SVG
+     link buttons above the hero, e.g.:
+<p align="center">
+  <a href="https://linkedin.com/in/YOUR-HANDLE"><img src="./cards/button-linkedin.svg" alt="LinkedIn" width="220" /></a>
+  <a href="https://YOUR-SITE"><img src="./cards/button-website.svg" alt="Website" width="220" /></a>
+</p>
+-->
