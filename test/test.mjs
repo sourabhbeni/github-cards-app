@@ -10,13 +10,14 @@ const mockFetch = async url => {
     { name: 'demo-repo', fork: false, language: 'JavaScript', size: 900, stargazers_count: 12, forks_count: 2, pushed_at: today },
     { name: 'other-repo', fork: false, language: 'Python', size: 600, stargazers_count: 3, forks_count: 1, pushed_at: today }]);
   if (url.includes('/events/public')) return j([{ type: 'PushEvent', created_at: today }]);
-  if (url.includes('/users/octocat')) return j({ login: 'octocat', public_repos: 42, followers: 6, following: 3, location: 'San Francisco', created_at: '2019-01-01T00:00:00Z' });
+  if (url.includes('/users/octocat')) return j({ login: 'octocat', public_repos: 42, followers: 6, following: 3, location: 'San Francisco', name: 'The Octocat', blog: 'https://github.blog', public_gists: 8, created_at: '2019-01-01T00:00:00Z' });
   if (url.includes('open-meteo')) return j({ current: { temperature_2m: 61, apparent_temperature: 60, relative_humidity_2m: 70, weather_code: 3, wind_speed_10m: 5 } });
   throw new Error('unexpected ' + url);
 };
-const get = (p, fetchFn = mockFetch, env = {}) => handle(new Request('http://x' + p), env, store, fetchFn);
+const testEnv = { WEATHER_LAT: '37.7749', WEATHER_LON: '-122.4194', WEATHER_CITY: 'San Francisco, California' };
+const get = (p, fetchFn = mockFetch, env = testEnv) => handle(new Request('http://x' + p), env, store, fetchFn);
 
-for (const p of ['/api/hero','/api/views','/api/trophy','/api/stats','/api/langs','/api/streak','/api/weather','/api/activity','/api/cat']) {
+for (const p of ['/api/hero','/api/views','/api/trophy','/api/stats','/api/langs','/api/streak','/api/weather','/api/activity','/api/cat','/api/room']) {
   const r = await get(p); const body = await r.text();
   assert.equal(r.status, 200, p);
   assert.match(r.headers.get('content-type'), /image\/svg\+xml/, p);
@@ -40,7 +41,12 @@ assert.equal(stale.headers.get('x-data-state'), 'stale');
 assert.ok((await stale.text()).includes('42'), 'stale data served');
 // placeholder when no cache + failure (fresh store)
 const empty = { get: async () => null, set: async () => {} };
-const ph = await handle(new Request('http://x/api/stats'), {}, empty, limited);
+const ph = await handle(new Request('http://x/api/stats'), testEnv, empty, limited);
 assert.equal(ph.headers.get('x-data-state'), 'placeholder');
 assert.equal(ph.status, 200);
+assert.ok((await (await get('/api/room')).text()).includes('demo-repo'), 'room monitor lists repos');
+assert.ok((await (await get('/api/room.svg')).text()).includes('61°F'), 'room window shows weather');
+assert.ok((await (await get('/api/hero')).text()).includes('The Octocat'), 'hero name from GitHub API');
+assert.ok((await (await get('/api/stats')).text()).includes('PUBLIC GISTS'), 'stats gists from API, no hardcoded status');
+assert.ok(!(await (await get('/api/stats')).text()).includes('building'), 'no hardcoded building status');
 console.log('ALL TESTS PASS');
