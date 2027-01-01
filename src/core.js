@@ -133,9 +133,12 @@ async function cached(store,key,ttlSec,loader){
   try{ const data=await loader(); try{await store.set(key,JSON.stringify({ts:Date.now(),data}));}catch{} return {data,state:'live'}; }
   catch(e){ if(stale) return {data:stale.data,state:'stale'}; return {data:null,state:'placeholder',error:String(e.message||e)}; }
 }
-const svgResponse=(svg,{cache=1800,state}={})=>new Response(svg,{headers:{
-  'content-type':'image/svg+xml; charset=utf-8',
-  'cache-control':cache?`public, max-age=${cache}, s-maxage=${cache}, stale-while-revalidate=86400`:'no-store',
+// Camo-friendly: exact image content-type, explicit Content-Length (no
+// chunked/streamed body), public cache headers, HEAD = headers only.
+const svgResponse=(svg,{cache=1800,state,head=false}={})=>new Response(head?null:svg,{headers:{
+  'content-type':'image/svg+xml',
+  'content-length':String(new TextEncoder().encode(svg).length),
+  'cache-control':cache?`public, max-age=${cache}, s-maxage=${cache}, stale-while-revalidate=86400`:'public, max-age=0, must-revalidate',
   ...(state?{'x-data-state':state}:{}),'x-content-type-options':'nosniff'}});
 
 export async function handle(request,env={},store,fetchFn=globalThis.fetch){
@@ -143,22 +146,24 @@ export async function handle(request,env={},store,fetchFn=globalThis.fetch){
   const user=(url.searchParams.get('username')||env.DEFAULT_USER||'octocat').replace(/[^A-Za-z0-9-]/g,'')||'octocat';
   const cfg={title:env.HERO_TITLE,subtitle:env.HERO_SUBTITLE,tagline:env.HERO_TAGLINE,skills:env.HERO_SKILLS,site:env.SITE_LABEL,city:env.WEATHER_CITY};
   const ttl=+(env.CACHE_TTL_SEC||1800);
-  const path=url.pathname.replace(/\/$/,'')||'/';
-  if(path==='/'||path==='/health') return new Response(JSON.stringify({ok:true,service:'github-cards-app',user,endpoints:['/api/views','/api/trophy','/api/stats','/api/langs','/api/streak','/api/hero','/api/weather','/api/activity']}),{headers:{'content-type':'application/json'}});
-  if(path==='/api/hero') return svgResponse(render.hero(user,cfg));
+  const head=request.method==='HEAD';
+  // Accept both /api/hero and /api/hero.svg (GitHub Camo + README friendly).
+  const path=(url.pathname.replace(/\/$/,'')||'/').replace(/\.svg$/i,'');
+  if(path==='/'||path==='/health') return new Response(head?null:JSON.stringify({ok:true,service:'github-cards-app',user,card_mode:(env.CARD_MODE||'local').toLowerCase()==='camo'?'camo':'local',card_base_url:env.CARD_BASE_URL||null,endpoints:['/api/views.svg','/api/trophy.svg','/api/stats.svg','/api/langs.svg','/api/streak.svg','/api/hero.svg','/api/weather.svg','/api/activity.svg']}),{headers:{'content-type':'application/json'}});
+  if(path==='/api/hero') return svgResponse(render.hero(user,cfg),{head});
   if(path==='/api/views'){
     const key=`views:${user}`; let count=+(await store.get(key).catch(()=>0))||0;
-    if(url.searchParams.get('count')!=='false'){ count++; await store.set(key,String(count)); }
-    return svgResponse(render.views(user,count),{cache:0,state:'live'});
+    if(!head&&url.searchParams.get('count')!=='false'){ count++; await store.set(key,String(count)); }
+    return svgResponse(render.views(user,count),{cache:0,state:'live',head});
   }
   if(path==='/api/weather'){
     const {data,state}=await cached(store,`weather:${env.WEATHER_LAT||'33.6846'},${env.WEATHER_LON||'-117.8265'}`,ttl,()=>fetchWeather(fetchFn,env));
-    return svgResponse(render.weather(data,cfg),{state});
+    return svgResponse(render.weather(data,cfg),{state,head});
   }
   const kind={'/api/stats':'stats','/api/langs':'langs','/api/streak':'streak','/api/trophy':'trophy','/api/activity':'activity'}[path];
   if(kind){
     const {data,state}=await cached(store,`github:${user}:v1`,ttl,()=>fetchGitHub(fetchFn,env,user));
-    return svgResponse(render[kind](user,data),{state});
+    return svgResponse(render[kind](user,data),{state,head});
   }
   return new Response('Not found',{status:404});
 }
