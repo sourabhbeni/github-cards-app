@@ -27,6 +27,7 @@ external images/fonts). Zero dependencies, one shared core (`src/core.js`),
 | `/api/hero.svg` | — | Tiny room, typing monitor, pixel cat, your tagline |
 | `/api/weather.svg` | — | Open-Meteo, no API key, configurable city/coords |
 | `/api/activity.svg` | — | Recently pushed public repos |
+| `/api/cat.svg` | — | Pixel cat card |
 | `/health` | — | JSON status + endpoint list |
 
 Every endpoint accepts `?username=<any-github-user>`, so one deployment can
