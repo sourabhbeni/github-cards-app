@@ -43,8 +43,7 @@ const cards = [
   ['GitHub stats', 'stats'],
   ['Top languages', 'langs'],
   ['Streak', 'streak'],
-  ['Recent activity', 'activity'],
-  ['Weather', 'weather'],
+  ['The room — weather window, activity monitor', 'room'],
   ['Pixel cat', 'cat'],
 ];
 const url = name => mode === 'camo' ? `${base}/api/${name}.svg` : `./cards/${name}.svg`;
@@ -66,8 +65,8 @@ console.log(cards.slice(1, 3).map(img).join('\n'));
 console.log('');
 console.log(cards.slice(3, 5).map(img).join('\n'));
 console.log('');
-console.log(cards.slice(5, 7).map(img).join('\n'));
+console.log(img(cards[5]));
+console.log('');
+console.log(img(cards[6]));
 console.log('');
 console.log(img(cards[7]));
-console.log('');
-console.log(img(cards[8]));
