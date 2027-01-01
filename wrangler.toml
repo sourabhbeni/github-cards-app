@@ -3,6 +3,11 @@ main = "src/worker.js"
 compatibility_date = "2026-12-31"
 
 [vars]
+# Profile README reference mode (see README "Use in your profile README"):
+# local = committed ./cards/*.svg (default, fastest, no camo proxy)
+# camo  = live CARD_BASE_URL/api/*.svg, proxied by GitHub camo
+CARD_MODE = "local"
+CARD_BASE_URL = "https://cards.beniwal.me"
 DEFAULT_USER = "sourabhbeni"
 CACHE_TTL_SEC = "1800"
 # Change these to your own (see README Configuration):
