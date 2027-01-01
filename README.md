@@ -19,22 +19,22 @@ external images/fonts). Zero dependencies, one shared core (`src/core.js`),
 
 | Endpoint | Replaces | Notes |
 |---|---|---|
-| `/api/views` | komarev ghpvc | Persistent counter. `?count=false` = read-only |
-| `/api/trophy` | github-profile-trophy | Tiers from stars/followers/repos/forks/years/contributions |
-| `/api/stats` | github-readme-stats | Repos, stars, followers, following, forks, since, location |
-| `/api/langs` | github-readme-stats top-langs | Weighted by repo size, animated bars |
-| `/api/streak` | github-readme-streak-stats | Exact with `GITHUB_TOKEN` (GraphQL calendar); without, approximate from recent public push events and labelled as such |
-| `/api/hero` | — | Tiny room, typing monitor, pixel cat, your tagline |
-| `/api/weather` | — | Open-Meteo, no API key, configurable city/coords |
-| `/api/activity` | — | Recently pushed public repos |
+| `/api/views.svg` | komarev ghpvc | Persistent counter. `?count=false` = read-only |
+| `/api/trophy.svg` | github-profile-trophy | Tiers from stars/followers/repos/forks/years/contributions |
+| `/api/stats.svg` | github-readme-stats | Repos, stars, followers, following, forks, since, location |
+| `/api/langs.svg` | github-readme-stats top-langs | Weighted by repo size, animated bars |
+| `/api/streak.svg` | github-readme-streak-stats | Exact with `GITHUB_TOKEN` (GraphQL calendar); without, approximate from recent public push events and labelled as such |
+| `/api/hero.svg` | — | Tiny room, typing monitor, pixel cat, your tagline |
+| `/api/weather.svg` | — | Open-Meteo, no API key, configurable city/coords |
+| `/api/activity.svg` | — | Recently pushed public repos |
 | `/health` | — | JSON status + endpoint list |
 
 Every endpoint accepts `?username=<any-github-user>`, so one deployment can
 serve many profiles:
 
 ```markdown
-![Stats](https://cards.example.com/api/stats?username=octocat)
-![Views](https://cards.example.com/api/views?username=octocat)
+![Stats](https://cards.example.com/api/stats.svg?username=octocat)
+![Views](https://cards.example.com/api/views.svg?username=octocat)
 ```
 
 Without `?username=`, it uses your configured `DEFAULT_USER`.
@@ -46,6 +46,8 @@ variables. See [`.env.example`](.env.example).
 
 | Variable | Required | Purpose |
 |---|---|---|
+| `CARD_MODE` | no | How your profile README references cards: `local` (default, committed `./cards/*.svg`, fastest, no camo proxy) or `camo` (live `${CARD_BASE_URL}/api/*.svg`, proxied by GitHub camo). Used by `npm run snippet` |
+| `CARD_BASE_URL` | camo only | Live deployment base URL, e.g. `https://cards.beniwal.me` |
 | `DEFAULT_USER` | yes | GitHub username used when `?username=` is absent |
 | `GITHUB_TOKEN` | no | Fine-grained, public read-only token. Raises GitHub API rate limit + exact streak calendar. **Secret — never commit it** |
 | `CACHE_TTL_SEC` | no | Cache lifetime, default `1800` |
@@ -90,10 +92,30 @@ No Docker? `npm start` runs the same server directly (Node ≥ 20).
 
 ## Use in your profile README
 
-Copy [`PROFILE-README-snippet.md`](PROFILE-README-snippet.md), replace
-`cards.example.com` with your Worker/Docker domain, paste it into your
-`username/username` profile repo README, and delete any old
-komarev/Vercel/Heroku card lines.
+Pick a mode in `.env` (see [`.env.example`](.env.example)), generate the
+snippet, paste it into your `username/username` profile repo README, and
+delete any old komarev/Vercel/Heroku card lines:
+
+```bash
+npm run snippet            # reads CARD_MODE / CARD_BASE_URL from .env
+```
+
+- **`CARD_MODE=local` (default, recommended)** — commit the SVGs into your
+  profile repo under `cards/` and reference `./cards/hero.svg` etc. GitHub
+  serves them directly: fastest, no camo proxy, never breaks. The files are
+  static snapshots, so refresh them periodically — e.g. a daily GitHub
+  Action that curls your deployment's `/api/*.svg` endpoints into `cards/`.
+- **`CARD_MODE=camo`** — reference the live deployment, e.g.
+  `![Hero](https://cards.beniwal.me/api/hero.svg)` with
+  `CARD_BASE_URL=https://cards.beniwal.me` (your Worker/Docker domain).
+  Data is always live, but GitHub proxies external images through
+  camo.githubusercontent.com, which can fail for some hosts
+  ("Cannot proxy the given URL"). The app is camo-friendly (exact
+  `image/svg+xml`, explicit `Content-Length`, `.svg` URLs, HEAD support,
+  public cache headers); if camo still breaks your images, switch back to
+  `local`.
+
+[`PROFILE-README-snippet.md`](PROFILE-README-snippet.md) shows both outputs.
 
 ## Caching / rate limits
 
@@ -102,7 +124,7 @@ komarev/Vercel/Heroku card lines.
   (`X-Data-State: stale`) instead of a broken image; with no cache yet, a
   placeholder card renders (`placeholder`).
 - SVG responses: `public, max-age=1800, s-maxage=1800,
-  stale-while-revalidate=86400` (views: `no-store`). GitHub's camo image
+  stale-while-revalidate=86400` (views: `max-age=0, must-revalidate`). GitHub's camo image
   proxy also caches, so view counts are approximate — same limitation as
   every profile-view counter.
 
