@@ -1,6 +1,9 @@
-<!-- Option 1 (recommended, no camo): commit SVGs into your profile repo.
-     Fetch each card once from your deployment, save under cards/, reference locally.
-     Add a daily GitHub Action curling your /api/* endpoints to refresh them. -->
+<!-- Generated for CARD_MODE=local (the default). Regenerate any time with
+     `npm run snippet` after setting CARD_MODE / CARD_BASE_URL in .env.
+     local = SVGs committed in your profile repo under cards/; GitHub serves
+     them directly (fastest, no camo proxy). Fetch each card once from your
+     deployment and add a daily GitHub Action curling your /api/*.svg
+     endpoints to refresh them. -->
 
 ![Hero](./cards/hero.svg)
 
@@ -15,17 +18,20 @@
 
 ![Weather](./cards/weather.svg)
 
-<!-- Option 2 (live): reference your deployment directly. GitHub proxies external
-     images via camo, which can fail for some hosts — if images break, use Option 1.
-     Replace cards.example.com with your Worker/Docker domain. -->
+<!-- CARD_MODE=camo alternative: reference the live deployment directly.
+     GitHub proxies external images via camo.githubusercontent.com, which
+     can fail for some hosts ("Cannot proxy the given URL") — if images
+     break, stay on local. Set in .env:
+       CARD_MODE=camo
+       CARD_BASE_URL=https://cards.beniwal.me   (your Worker/Docker domain)
+     then run `npm run snippet`. It outputs:
 
-<!--
-![Hero](https://cards.example.com/api/hero)
-![Profile views](https://cards.example.com/api/views)
-![Trophies](https://cards.example.com/api/trophy)
-![GitHub stats](https://cards.example.com/api/stats)
-![Top languages](https://cards.example.com/api/langs)
-![Streak](https://cards.example.com/api/streak)
-![Recent activity](https://cards.example.com/api/activity)
-![Weather](https://cards.example.com/api/weather)
+![Hero](https://cards.beniwal.me/api/hero.svg)
+![Profile views](https://cards.beniwal.me/api/views.svg)
+![Trophies](https://cards.beniwal.me/api/trophy.svg)
+![GitHub stats](https://cards.beniwal.me/api/stats.svg)
+![Top languages](https://cards.beniwal.me/api/langs.svg)
+![Streak](https://cards.beniwal.me/api/streak.svg)
+![Recent activity](https://cards.beniwal.me/api/activity.svg)
+![Weather](https://cards.beniwal.me/api/weather.svg)
 -->
