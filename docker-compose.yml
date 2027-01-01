@@ -1,0 +1,18 @@
+services:
+  github-cards:
+    build: .
+    container_name: github-cards
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"   # put Caddy/Nginx/Cloudflare Tunnel in front for HTTPS
+    environment:
+      DEFAULT_USER: sourabhbeni
+      CACHE_TTL_SEC: "1800"
+      # GITHUB_TOKEN: set in a local .env file, never commit it
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - cards-data:/data        # views counter + cache survive restarts
+volumes:
+  cards-data:
