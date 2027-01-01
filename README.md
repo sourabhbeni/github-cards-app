@@ -147,9 +147,9 @@ All numbers/text come from live APIs; placeholder `—` only if an API fails
 with no cache (stale cache is served first, labelled via `X-Data-State`):
 
 - Stats/trophy/langs/streak/activity/room monitor: GitHub REST API
-  (`/users/<user>`, `/repos`, `/events/public`; exact streak via GraphQL
+  (`/users/<user>`, `/repos`, `/events/public`; exact contributions/streak via GraphQL
   contribution calendar when `GITHUB_TOKEN` is set, otherwise labelled
-  approximate from push events). Stars/forks summed from owned non-fork
+  approximate from public push-event commit counts). Stars/forks summed from owned non-fork
   repos; languages weighted by repo size.
 - Hero: GitHub profile `name`/`bio`/`company`/`location`/`blog` + top
   languages, unless `HERO_*`/`SITE_LABEL` env overrides are set.
