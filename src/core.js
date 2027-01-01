@@ -24,7 +24,7 @@ function shell(w,h,title,body,sub=''){
 ${sub?`<text x="24" y="58" class="small muted">${esc(sub)}</text>`:''}
 ${body}</svg>`;
 }
-const statBox=(x,y,label,value)=>`<g><rect x="${x}" y="${y}" width="150" height="72" rx="14" fill="#ffffff" fill-opacity=".06" stroke="#ffffff" stroke-opacity=".12"/><text x="${x+16}" y="${y+26}" class="label">${esc(label)}</text><text x="${x+16}" y="${y+56}" class="num">${esc(value)}</text></g>`;
+const statBox=(x,y,label,value)=>{const v=String(value??'—');const shown=v.replace(/,(?=\S)/g,', ');const cls=v.length>11?'small':'num';const weight=v.length>11?' font-weight="800" textLength="118" lengthAdjust="spacingAndGlyphs"':'';return `<g><rect x="${x}" y="${y}" width="150" height="72" rx="14" fill="#ffffff" fill-opacity=".06" stroke="#ffffff" stroke-opacity=".12"/><text x="${x+16}" y="${y+26}" class="label">${esc(label)}</text><text x="${x+16}" y="${y+56}" class="${cls}"${weight}>${esc(shown)}</text></g>`;};
 
 export const render = {
   views:(user,count)=>shell(420,140,'Profile views',`<text x="24" y="112" class="big">${fmt(count)}</text><circle cx="372" cy="96" r="7" fill="#34D399"><animate attributeName="opacity" values="1;.25;1" dur="2s" repeatCount="indefinite"/></circle>`,`@${user} · self-hosted counter`),
@@ -62,7 +62,7 @@ export const render = {
     <text x="24" y="128" class="big">${w?Math.round(w.temp)+'°F':'—'}</text>
     <text x="170" y="104" class="num">${esc(w?.label||'Weather warming up')}</text>
     <text x="170" y="130" class="small muted">Feels ${w?Math.round(w.feels)+'°F':'—'} · humidity ${w?fmt(w.humidity)+'%':'—'} · wind ${w?Math.round(w.wind)+' mph':'—'}</text>
-    <circle cx="452" cy="92" r="28" fill="#FACC15" opacity=".85"><animate attributeName="r" values="26;30;26" dur="4s" repeatCount="indefinite"/></circle>`,
+    <circle cx="456" cy="92" r="26" fill="#FACC15" opacity=".85"><animate attributeName="r" values="24;28;24" dur="4s" repeatCount="indefinite"/></circle>`,
     'Open-Meteo · no API key'),
   hero:(user,cfg={})=>shell(860,340,cfg.title||`Hi, I'm ${user}`,`
     <rect x="520" y="58" width="290" height="220" rx="18" fill="#ffffff" fill-opacity=".06" stroke="#ffffff" stroke-opacity=".14"/>
@@ -76,6 +76,22 @@ export const render = {
     <text x="24" y="190" class="small muted">${esc(cfg.skills||'Open source · Docker · Cloudflare')}</text>
     <rect x="24" y="222" width="190" height="40" rx="20" fill="url(#mint)"/><text x="119" y="248" text-anchor="middle" class="small" font-weight="800" fill="#06281D">${esc(cfg.site||'github.com/'+user)}</text>`,
     `@${user} · tiny room, self-hosted`),
+  cat:(user)=>shell(700,220,'Pixel cat says hi',`
+    <text x="40" y="118" class="small muted">Self-hosted. No $12/mo.</text>
+    <text x="40" y="146" class="small muted">Animated SVG, served by GitHub.</text>
+    <ellipse cx="520" cy="188" rx="86" ry="12" fill="#000000" opacity=".35"/>
+    <g transform="translate(462,52) scale(2.4)"><g>
+      <rect x="38" y="34" width="10" height="26" rx="2" fill="#F59E0B"><animateTransform attributeName="transform" type="rotate" values="-7 38 60;11 38 60;-7 38 60" dur="1.8s" repeatCount="indefinite"/></rect>
+      <rect x="0" y="18" width="44" height="30" rx="2" fill="#FBBF24"/><rect x="2" y="2" width="10" height="14" rx="2" fill="#FBBF24"/><rect x="30" y="2" width="10" height="14" rx="2" fill="#FBBF24"/>
+      <rect x="4" y="5" width="5" height="7" rx="2" fill="#FDE68A"/><rect x="33" y="5" width="5" height="7" rx="2" fill="#FDE68A"/>
+      <rect x="9" y="24" width="7" height="9" rx="2" fill="#111827"><animate attributeName="height" values="9;9;1;9" dur="4.4s" repeatCount="indefinite"/></rect>
+      <rect x="27" y="24" width="7" height="9" rx="2" fill="#111827"><animate attributeName="height" values="9;9;1;9" dur="4.4s" repeatCount="indefinite"/></rect>
+      <rect x="19" y="34" width="6" height="4" rx="2" fill="#F472B6"/><rect x="6" y="48" width="9" height="8" rx="2" fill="#F59E0B"/><rect x="29" y="48" width="9" height="8" rx="2" fill="#F59E0B"/>
+      <animateTransform attributeName="transform" type="translate" values="0 0;0 -2.5;0 0" dur="5s" repeatCount="indefinite"/>
+    </g></g>
+    <rect x="586" y="52" width="64" height="36" rx="16" fill="#ffffff" fill-opacity=".10" stroke="#ffffff" stroke-opacity=".18"/>
+    <text x="618" y="76" text-anchor="middle" class="small" font-weight="800">hi!</text>`,
+    `@${user} · self-hosted`),
 };
 
 function streakFromDays(days,total,source){
@@ -149,8 +165,9 @@ export async function handle(request,env={},store,fetchFn=globalThis.fetch){
   const head=request.method==='HEAD';
   // Accept both /api/hero and /api/hero.svg (GitHub Camo + README friendly).
   const path=(url.pathname.replace(/\/$/,'')||'/').replace(/\.svg$/i,'');
-  if(path==='/'||path==='/health') return new Response(head?null:JSON.stringify({ok:true,service:'github-cards-app',user,card_mode:(env.CARD_MODE||'local').toLowerCase()==='camo'?'camo':'local',card_base_url:env.CARD_BASE_URL||null,endpoints:['/api/views.svg','/api/trophy.svg','/api/stats.svg','/api/langs.svg','/api/streak.svg','/api/hero.svg','/api/weather.svg','/api/activity.svg']}),{headers:{'content-type':'application/json'}});
+  if(path==='/'||path==='/health') return new Response(head?null:JSON.stringify({ok:true,service:'github-cards-app',user,card_mode:(env.CARD_MODE||'local').toLowerCase()==='camo'?'camo':'local',card_base_url:env.CARD_BASE_URL||null,endpoints:['/api/views.svg','/api/trophy.svg','/api/stats.svg','/api/langs.svg','/api/streak.svg','/api/hero.svg','/api/weather.svg','/api/activity.svg','/api/cat.svg']}),{headers:{'content-type':'application/json'}});
   if(path==='/api/hero') return svgResponse(render.hero(user,cfg),{head});
+  if(path==='/api/cat') return svgResponse(render.cat(user),{head});
   if(path==='/api/views'){
     const key=`views:${user}`; let count=+(await store.get(key).catch(()=>0))||0;
     if(!head&&url.searchParams.get('count')!=='false'){ count++; await store.set(key,String(count)); }
