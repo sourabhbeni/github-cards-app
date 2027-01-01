@@ -2,7 +2,7 @@
 
 One self-hosted app for **all** your GitHub profile README cards — profile
 views, trophies, stats, top languages, contribution streak, a hero card,
-local weather, and recent activity. It replaces the usual pile of third-party
+local weather, recent activity, and a combined room card (weather window + activity monitor). It replaces the usual pile of third-party
 card services (komarev views, Vercel trophy/stats/top-langs, Heroku streak),
 so your profile never breaks because someone else's free tier died.
 
@@ -27,6 +27,7 @@ external images/fonts). Zero dependencies, one shared core (`src/core.js`),
 | `/api/hero.svg` | — | Tiny room, typing monitor, pixel cat, your tagline |
 | `/api/weather.svg` | — | Open-Meteo, no API key, configurable city/coords |
 | `/api/activity.svg` | — | Recently pushed public repos |
+| `/api/room.svg` | — | Combined room: weather as the window, recent activity on the desk monitor, pixel cat |
 | `/api/cat.svg` | — | Pixel cat card |
 | `/health` | — | JSON status + endpoint list |
 
@@ -139,3 +140,21 @@ npm test   # mocked GitHub/weather: all endpoints, views increment,
 ## License
 
 [MIT](LICENSE)
+
+## Data sources (nothing hardcoded)
+
+All numbers/text come from live APIs; placeholder `—` only if an API fails
+with no cache (stale cache is served first, labelled via `X-Data-State`):
+
+- Stats/trophy/langs/streak/activity/room monitor: GitHub REST API
+  (`/users/<user>`, `/repos`, `/events/public`; exact streak via GraphQL
+  contribution calendar when `GITHUB_TOKEN` is set, otherwise labelled
+  approximate from push events). Stars/forks summed from owned non-fork
+  repos; languages weighted by repo size.
+- Hero: GitHub profile `name`/`bio`/`company`/`location`/`blog` + top
+  languages, unless `HERO_*`/`SITE_LABEL` env overrides are set.
+- Weather/room window: Open-Meteo live conditions for the
+  `WEATHER_LAT`/`WEATHER_LON`/`WEATHER_CITY` env config (no coords in code).
+- Views: own counter in KV (Cloudflare) or `/data` file (Docker).
+- Personal values (username, hero text, weather location) live only in
+  env/`wrangler.toml` config, never in source code.
