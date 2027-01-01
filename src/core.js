@@ -266,8 +266,17 @@ const svgResponse=(svg,{cache=1800,state,head=false}={})=>new Response(head?null
 
 export async function handle(request,env={},store,fetchFn=globalThis.fetch){
   const url=new URL(request.url);
-  const user=(url.searchParams.get('username')||env.DEFAULT_USER||'octocat').replace(/[^A-Za-z0-9-]/g,'')||'octocat';
-  const cfg={title:env.HERO_TITLE,subtitle:env.HERO_SUBTITLE,tagline:env.HERO_TAGLINE,skills:env.HERO_SKILLS,site:env.SITE_LABEL,city:env.WEATHER_CITY};
+  const defaultUser=(env.DEFAULT_USER||'octocat').replace(/[^A-Za-z0-9-]/g,'')||'octocat';
+  const user=(url.searchParams.get('username')||defaultUser).replace(/[^A-Za-z0-9-]/g,'')||defaultUser;
+  // Personal env (hero text, site label, weather location) belongs to
+  // DEFAULT_USER only. For any other ?username=, ignore it and use that
+  // user's GitHub name/bio/location/blog; weather becomes a placeholder
+  // rather than showing the default user's city as theirs.
+  const isDefault=user.toLowerCase()===defaultUser.toLowerCase();
+  const cfg=isDefault
+    ?{title:env.HERO_TITLE,subtitle:env.HERO_SUBTITLE,tagline:env.HERO_TAGLINE,skills:env.HERO_SKILLS,site:env.SITE_LABEL,city:env.WEATHER_CITY}
+    :{};
+  const weatherEnv=isDefault?env:{...env,WEATHER_LAT:undefined,WEATHER_LON:undefined,WEATHER_CITY:undefined,WEATHER_TZ:undefined};
   const ttl=+(env.CACHE_TTL_SEC||1800);
   const head=request.method==='HEAD';
   // Accept both /api/hero and /api/hero.svg (GitHub Camo + README friendly).
@@ -284,13 +293,13 @@ export async function handle(request,env={},store,fetchFn=globalThis.fetch){
     return svgResponse(render.views(user,count),{cache:0,state:'live',head});
   }
   if(path==='/api/weather'){
-    const {data,state}=await cached(store,`weather:${env.WEATHER_LAT||'unset'},${env.WEATHER_LON||'unset'}`,ttl,()=>fetchWeather(fetchFn,env));
+    const {data,state}=await cached(store,`weather:${weatherEnv.WEATHER_LAT||'unset'},${weatherEnv.WEATHER_LON||'unset'}`,ttl,()=>fetchWeather(fetchFn,weatherEnv));
     return svgResponse(render.weather(data,cfg),{state,head});
   }
   if(path==='/api/room'){
     const [ghR,wxR]=await Promise.all([
       cached(store,`github:${user}:v2`,ttl,()=>fetchGitHub(fetchFn,env,user)),
-      cached(store,`weather:${env.WEATHER_LAT||'unset'},${env.WEATHER_LON||'unset'}`,ttl,()=>fetchWeather(fetchFn,env)),
+      cached(store,`weather:${weatherEnv.WEATHER_LAT||'unset'},${weatherEnv.WEATHER_LON||'unset'}`,ttl,()=>fetchWeather(fetchFn,weatherEnv)),
     ]);
     const state=[ghR.state,wxR.state].includes('placeholder')?'placeholder':[ghR.state,wxR.state].includes('stale')?'stale':[ghR.state,wxR.state].includes('live')?'live':'cache';
     return svgResponse(render.room(user,ghR.data,wxR.data,cfg),{state,head});
