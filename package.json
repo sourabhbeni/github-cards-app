@@ -1,0 +1,28 @@
+{
+  "description": "Single self-hosted GitHub profile cards app (Cloudflare Worker or Oracle Docker)",
+  "engines": {
+    "node": ">=20"
+  },
+  "name": "github-cards-app",
+  "scripts": {
+    "deploy:worker": "wrangler deploy",
+    "dev:worker": "wrangler dev",
+    "start": "node src/server.js",
+    "test": "node test/test.mjs"
+  },
+  "type": "module",
+  "version": "1.0.0",
+  "license": "MIT",
+  "author": "Saurabh Beniwal",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sourabhbeni/github-cards-app.git"
+  },
+  "keywords": [
+    "github-profile",
+    "svg",
+    "cloudflare-worker",
+    "docker",
+    "readme-cards"
+  ]
+}
